@@ -1,0 +1,42 @@
+{
+  "name": "Ordinary city braking",
+  "note": "Four stops in traffic, none of them hard.",
+  "because": "normal driving produced no events at all",
+  "events": [
+    {
+      "at": 2,
+      "type": "harsh_brake",
+      "a_fwd": -1.9,
+      "hold_s": 1.2,
+      "gps_delta": 4.0
+    },
+    {
+      "at": 6,
+      "type": "harsh_brake",
+      "a_fwd": -2.4,
+      "hold_s": 1.0,
+      "gps_delta": 5.1
+    },
+    {
+      "at": 10,
+      "type": "harsh_brake",
+      "a_fwd": -2.1,
+      "hold_s": 0.9,
+      "gps_delta": 3.8
+    },
+    {
+      "at": 14,
+      "type": "harsh_brake",
+      "a_fwd": -2.8,
+      "hold_s": 1.1,
+      "gps_delta": 6.0
+    }
+  ],
+  "expect": {
+    "tier": "nominal",
+    "events": {
+      "harsh_brake": 0,
+      "sensor_rejected": 4
+    }
+  }
+}

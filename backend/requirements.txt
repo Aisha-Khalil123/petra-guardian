@@ -1,0 +1,16 @@
+# Part 2 — backend skeleton
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4
+websockets==14.1
+
+# Part 3 — needed once model.keras is in place
+# tensorflow==2.18.0
+# opencv-python-headless==4.10.0.84
+# numpy==1.26.4
+
+# Part 5 — rider feature (Google Maps + Claude)
+httpx==0.28.1
+
+# loads backend/.env
+python-dotenv==1.0.1

@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Safety operations</title>
+<style>
+:root{
+  --ground:#040B1C;
+  --surface:#0A1733;
+  --raised:#102248;
+  --edge:#1B2F5C;
+  --ink:#E9EFFA;
+  --dim:#8296BC;
+  --amber:#FFB020;
+  --red:#FF5D52;
+  --go:#3DD68C;
+  box-sizing:border-box;
+}
+*,*::before,*::after{box-sizing:inherit;margin:0;padding:0}
+[hidden]{display:none !important}
+
+html,body{height:100%}
+body{
+  background:var(--ground);color:var(--ink);
+  font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  font-size:15px;line-height:1.5;display:flex;flex-direction:column;
+  padding-top:env(safe-area-inset-top,0);padding-bottom:env(safe-area-inset-bottom,0);
+}
+
+header{
+  flex:none;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;
+  padding:14px 20px;background:var(--surface);border-bottom:1px solid var(--edge);
+}
+header h1{font-size:16px;font-weight:700;letter-spacing:-.02em}
+header .sub{font-size:13px;color:var(--dim)}
+header .conn{margin-left:auto;font-size:12px;color:var(--dim)}
+header .conn b{color:var(--go);font-weight:650}
+header .conn.down b{color:var(--red)}
+
+main{flex:1;min-height:0;display:grid;
+     grid-template-columns:270px minmax(0,1fr) 310px}
+@media (max-width:1100px){main{grid-template-columns:230px minmax(0,1fr)}
+                          .acts{display:none}}
+@media (max-width:760px){main{grid-template-columns:1fr}
+                         .trips{display:none}}
+
+section{min-height:0;display:flex;flex-direction:column;overflow:hidden}
+section + section{border-left:1px solid var(--edge)}
+.head{flex:none;padding:12px 18px;border-bottom:1px solid var(--edge);
+      display:flex;align-items:baseline;gap:9px}
+.head h2{font-size:12.5px;font-weight:650;color:var(--dim)}
+.head .count{font-size:11.5px;color:var(--dim);margin-left:auto;
+             font-variant-numeric:tabular-nums}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:12px 14px}
+.none{color:var(--dim);font-size:13px;padding:6px 4px;max-width:34ch}
+
+/* ---------- left column view switch ---------- */
+.switch{flex:none;display:flex;gap:2px;padding:10px 14px 0;background:var(--surface);
+        border-bottom:1px solid var(--edge)}
+.switch button{flex:1;font:inherit;font-size:12.5px;font-weight:650;width:auto;
+  background:transparent;color:var(--dim);border:0;border-bottom:2px solid transparent;
+  padding:8px 6px 9px;margin:0 0 -1px;text-align:center;border-radius:0;cursor:pointer}
+.switch button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--amber)}
+.switch button:hover:not([aria-selected=true]){color:var(--ink)}
+
+/* ---------- trips ---------- */
+.trip{
+  width:100%;text-align:left;font:inherit;cursor:pointer;color:var(--ink);
+  background:var(--surface);border:1px solid var(--edge);border-left-width:3px;
+  border-radius:9px;padding:11px 13px;margin-bottom:8px;
+}
+.trip:hover{border-color:var(--dim)}
+.trip[aria-current=true]{background:var(--raised);border-color:var(--dim)}
+.trip.nominal {border-left-color:var(--go)}
+.trip.elevated{border-left-color:var(--amber)}
+.trip.high,.trip.critical{border-left-color:var(--red)}
+.trip .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.trip b{font-size:13.5px;font-weight:650;overflow:hidden;text-overflow:ellipsis;
+        white-space:nowrap}
+.trip .score{font-size:16px;font-weight:700;letter-spacing:-.03em;
+             font-variant-numeric:tabular-nums}
+.trip small{display:block;font-size:11.5px;color:var(--dim);margin-top:2px}
+
+/* bands reuse the tier colours: good=green, watch=amber, coach/review=red */
+.trip.good    {border-left-color:var(--go)}
+.trip.unrated {border-left-color:var(--edge)}
+.trip.watch   {border-left-color:var(--amber)}
+.trip.coach,.trip.review{border-left-color:var(--red)}
+
+/* ---------- incident state ---------- */
+.state{flex:none;padding:13px 18px;border-bottom:1px solid var(--edge);
+       background:var(--surface)}
+.state .now{font-size:17px;font-weight:700;letter-spacing:-.02em}
+.state .meta{font-size:12px;color:var(--dim);margin-top:2px;
+             font-variant-numeric:tabular-nums}
+
+/* ---------- timeline ---------- */
+.ev{display:flex;gap:11px;padding:8px 0;border-bottom:1px solid rgba(27,47,92,.5)}
+.ev:last-child{border-bottom:0}
+.ev time{flex:none;width:58px;font-size:11.5px;color:var(--dim);
+         font-variant-numeric:tabular-nums;padding-top:1px}
+.ev .pip{flex:none;width:7px;height:7px;border-radius:50%;margin-top:6px;
+         background:var(--edge)}
+.ev.scored .pip{background:var(--amber)}
+.ev.op .pip{background:var(--go)}
+.ev.bad .pip{background:var(--red)}
+.ev .what{flex:1;min-width:0}
+.ev .what b{font-size:13.5px;font-weight:600}
+.ev .what span{font-size:11.5px;color:var(--dim);margin-left:7px}
+.ev .what p{font-size:12px;color:var(--dim);margin-top:2px;
+            overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev .delta{flex:none;font-size:12px;color:var(--amber);
+           font-variant-numeric:tabular-nums}
+
+/* ---------- driver detail ---------- */
+.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));
+       gap:10px;margin-bottom:18px}
+.stat{background:var(--surface);border:1px solid var(--edge);border-radius:10px;
+      padding:12px 14px}
+.stat b{display:block;font-size:22px;font-weight:700;letter-spacing:-.03em;
+        font-variant-numeric:tabular-nums}
+.stat span{display:block;font-size:11.5px;color:var(--dim);margin-top:2px}
+.stat.good b{color:var(--go)}
+.stat.watch b{color:var(--amber)}
+.stat.coach b,.stat.review b{color:var(--red)}
+
+.habit{display:flex;align-items:center;gap:11px;padding:9px 0;
+       border-bottom:1px solid rgba(27,47,92,.5)}
+.habit:last-child{border-bottom:0}
+.habit b{flex:none;width:140px;font-size:13px;font-weight:600}
+.habit .track{flex:1;height:7px;border-radius:99px;background:var(--edge);
+              overflow:hidden}
+.habit .track i{display:block;height:100%;background:var(--amber)}
+.habit .n{flex:none;font-size:12px;color:var(--dim);
+          font-variant-numeric:tabular-nums;width:92px;text-align:right}
+
+.note{font-size:12px;color:var(--dim);margin-top:14px;max-width:56ch}
+
+/* ---------- actions ---------- */
+.acts .scroll{padding:14px}
+.grp{margin-bottom:18px}
+.grp h3{font-size:12px;font-weight:650;color:var(--dim);margin-bottom:8px}
+button{
+  font:inherit;font-size:13px;font-weight:600;cursor:pointer;width:100%;
+  background:var(--raised);color:var(--ink);border:1px solid var(--edge);
+  padding:10px 13px;border-radius:9px;margin-bottom:7px;text-align:left;
+}
+button:hover:not(:disabled){border-color:var(--dim)}
+button:disabled{opacity:.33;cursor:not-allowed}
+button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+button.danger{border-color:#5A2420}
+button.danger:hover:not(:disabled){border-color:var(--red)}
+button.go{background:var(--ink);color:var(--ground);border-color:var(--ink)}
+button.go:disabled{background:var(--raised);color:var(--dim);border-color:var(--edge)}
+
+/* ---------- the gate: it recommends, a person decides ---------- */
+.gate{border:1px solid var(--edge);border-radius:10px;background:var(--surface);
+      padding:13px;margin-bottom:9px}
+.check{display:flex;align-items:center;gap:9px;padding:5px 0;font-size:12.5px}
+.check i{flex:none;width:15px;height:15px;border-radius:4px;display:grid;
+         place-content:center;font-size:10px;font-weight:800;font-style:normal}
+.check.pass i{background:rgba(61,214,140,.16);color:var(--go)}
+.check.fail i{background:rgba(255,93,82,.16);color:var(--red)}
+.check.fail span{color:var(--red)}
+.verdict{margin-top:10px;padding-top:10px;border-top:1px solid var(--edge);
+         font-size:12.5px;font-weight:650}
+.verdict.no{color:var(--red)}
+.verdict.yes{color:var(--go)}
+.verdict small{display:block;font-weight:400;color:var(--dim);margin-top:3px}
+
+.err{color:var(--red);font-size:12.5px;min-height:1.2em;margin-top:4px}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Safety operations</h1>
+  <span class="sub">one record per trip, from first signal to close</span>
+  <span class="conn" id="conn">feed <b>connecting</b></span>
+</header>
+
+<main>
+
+  <section class="trips">
+    <div class="switch" role="tablist">
+      <button id="swTrips"   role="tab" aria-selected="true">Trips</button>
+      <button id="swDrivers" role="tab" aria-selected="false">Drivers</button>
+    </div>
+
+    <div class="head" id="headTrips">
+      <h2>Active trips</h2>
+      <span class="count" id="tripCount"></span>
+    </div>
+    <div class="scroll" id="tripList">
+      <p class="none">No trips yet. Start one in the rider view.</p>
+    </div>
+
+    <div class="head" id="headDrivers" hidden>
+      <h2>Drivers, worst first</h2>
+      <span class="count" id="driverCount"></span>
+    </div>
+    <div class="scroll" id="driverList" hidden>
+      <p class="none">No drivers yet.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="state">
+      <div class="now" id="stateNow">No trip selected</div>
+      <div class="meta" id="stateMeta">Pick a trip to see its record</div>
+    </div>
+    <div class="head">
+      <h2 id="midHead">Everything that happened</h2>
+      <span class="count" id="evCount"></span>
+    </div>
+    <div class="scroll" id="timeline">
+      <p class="none">Signals from the camera, the road and the rider all land here.</p>
+    </div>
+    <div class="scroll" id="driverPane" hidden></div>
+  </section>
+
+  <section class="acts">
+    <div class="head"><h2>What you can do now</h2></div>
+    <div class="scroll">
+
+      <div class="grp">
+        <h3>Check on the rider</h3>
+        <button id="bCheckin">Ask if everything is alright</button>
+      </div>
+
+      <div class="grp">
+        <h3>Move the incident on</h3>
+        <button id="bVerify">Start verifying</button>
+        <button id="bEscalate">Escalate to a responder</button>
+        <button id="bFalse">Close as a false alarm</button>
+        <button id="bResolve">Mark resolved</button>
+        <button id="bClose" class="danger">Close the record</button>
+      </div>
+
+      <div class="grp">
+        <h3>Medical drone</h3>
+        <button id="bGate">Check whether a drone helps</button>
+        <div class="gate" id="gateBox" hidden>
+          <div id="checks"></div>
+          <div class="verdict" id="gateVerdict"></div>
+        </div>
+        <button id="bDispatch" class="go" disabled>Send the drone</button>
+        <p class="err" id="err"></p>
+      </div>
+
+      <div class="grp">
+        <h3>Driver roster</h3>
+        <button id="bSeed">Load the demo roster</button>
+      </div>
+
+    </div>
+  </section>
+
+</main>
+
+<script>
+const API = location.origin;
+const $ = id => document.getElementById(id);
+
+let trips = {}, current = null, TRANSITIONS = {}, gateOk = false;
+let view = 'trips', roster = [], currentDriver = null;
+
+const fmt = ts => new Date(ts * 1000).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+const day = ts => new Date(ts * 1000).toLocaleDateString([], {day:'2-digit', month:'short'});
+const label = s => s.replace(/_/g, ' ');
+
+/* ---------------- view switch ---------------- */
+function showView(next){
+  view = next;
+  const t = next === 'trips';
+  $('swTrips').setAttribute('aria-selected', String(t));
+  $('swDrivers').setAttribute('aria-selected', String(!t));
+  $('headTrips').hidden = !t;  $('tripList').hidden = !t;
+  $('headDrivers').hidden = t; $('driverList').hidden = t;
+  $('timeline').hidden = !t;   $('driverPane').hidden = t;
+  $('midHead').textContent = t ? 'Everything that happened' : 'How this driver drives';
+  if(t){ drawState(); } else { loadRoster(); drawDriverState(); }
+}
+$('swTrips').onclick   = () => showView('trips');
+$('swDrivers').onclick = () => showView('drivers');
+
+/* ---------------- trips ---------------- */
+async function loadTrips(){
+  const list = await fetch(`${API}/trips?active_only=false`).then(r => r.json());
+  trips = {};
+  list.forEach(t => { if(!t.id.startsWith('seed-')) trips[t.id] = t; });
+  drawTrips();
+  if(!current && Object.keys(trips).length) select(Object.keys(trips)[0]);
+}
+
+function drawTrips(){
+  const list = Object.values(trips)
+    .sort((a,b) => (b.risk_score||0) - (a.risk_score||0));
+  $('tripCount').textContent = list.length ? `${list.length}` : '';
+  if(!list.length){
+    $('tripList').innerHTML = '<p class="none">No trips yet. Start one in the rider view.</p>';
+    return;
+  }
+  $('tripList').innerHTML = '';
+  list.forEach(t => {
+    const b = document.createElement('button');
+    b.className = 'trip ' + (t.tier || 'nominal');
+    b.setAttribute('aria-current', String(t.id === current));
+    b.innerHTML = `<span class="row"><b></b><span class="score"></span></span><small></small>`;
+    b.querySelector('b').textContent = t.driver || t.id;
+    b.querySelector('.score').textContent = (t.risk_score ?? 0).toFixed(1);
+    b.querySelector('small').textContent =
+      `${t.id} · ${label(t.state || 'monitoring')} · ${t.tier || 'nominal'}`;
+    b.onclick = () => select(t.id);
+    $('tripList').appendChild(b);
+  });
+}
+
+async function select(id){
+  current = id;
+  drawTrips();
+  drawState();
+  $('gateBox').hidden = true;
+  gateOk = false;
+  $('bDispatch').disabled = true;
+  const events = await fetch(`${API}/trips/${id}/events`).then(r => r.json());
+  $('timeline').innerHTML = '';
+  events.slice().reverse().forEach(e => addEvent({
+    trip_id:e.trip_id, type:e.type, source:e.source,
+    payload:e.payload, ts:e.ts
+  }, false));
+  $('evCount').textContent = events.length || '';
+}
+
+function drawState(){
+  const t = trips[current];
+  if(!t){ $('stateNow').textContent = 'No trip selected';
+          $('stateMeta').textContent = 'Pick a trip to see its record';
+          buttons(); return; }
+  $('stateNow').textContent = label(t.state || 'monitoring');
+  $('stateMeta').textContent =
+    `${t.driver || 'unknown driver'} · ${t.id} — risk ${(t.risk_score ?? 0).toFixed(1)}, `
+    + `${t.tier || 'nominal'}`;
+  buttons();
+}
+
+/* Only moves the state machine would accept are offered. */
+function buttons(){
+  const live = view === 'trips';
+  const t = live ? trips[current] : null;
+  const from = t ? (t.state || 'monitoring') : null;
+  const can = to => !!t && (TRANSITIONS[from] || []).includes(to);
+  $('bCheckin').disabled  = !t;
+  $('bVerify').disabled   = !can('verifying');
+  $('bEscalate').disabled = !can('escalated');
+  $('bFalse').disabled    = !can('false_alarm');
+  $('bResolve').disabled  = !can('resolved');
+  $('bClose').disabled    = !can('closed');
+  $('bGate').disabled     = !t;
+  $('bDispatch').disabled = !(t && from === 'escalated' && gateOk);
+}
+
+/* ---------------- timeline ---------------- */
+const SCORED = ['phone_use','drinking','reaching_behind','harsh_brake',
+                'rapid_accel','speeding','route_deviation','rider_concern'];
+
+function addEvent(m, top = true){
+  if(m.trip_id !== current) return;
+  const none = $('timeline').querySelector('.none');
+  if(none) none.remove();
+
+  const d = document.createElement('div');
+  let cls = 'ev';
+  if(m.type === 'rider_threat' || m.type === 'illegal_transition') cls += ' bad';
+  else if(SCORED.includes(m.type)) cls += ' scored';
+  else if(m.source === 'operator') cls += ' op';
+  d.className = cls;
+
+  const detail = m.payload && (m.payload.area || m.payload.to || m.payload.excerpt
+                 || (m.payload.confidence && `confidence ${m.payload.confidence}`)
+                 || (m.payload.meters && `${m.payload.meters} m off route`)) || '';
+
+  d.innerHTML = `<time></time><span class="pip"></span>
+    <span class="what"><b></b><span></span><p></p></span><span class="delta"></span>`;
+  d.querySelector('time').textContent = fmt(m.ts);
+  d.querySelector('.what b').textContent = label(m.type);
+  d.querySelector('.what span').textContent = m.source ? label(m.source) : '';
+  d.querySelector('.what p').textContent = detail;
+  if(m.score !== undefined) d.querySelector('.delta').textContent = m.score.toFixed(1);
+
+  top ? $('timeline').prepend(d) : $('timeline').appendChild(d);
+  $('evCount').textContent = $('timeline').querySelectorAll('.ev').length;
+}
+
+/* ---------------- drivers ---------------- */
+const BAND_TEXT = {
+  good:'driving well', watch:'worth watching',
+  coach:'needs coaching', review:'needs review', unrated:'no trips yet',
+};
+
+async function loadRoster(){
+  try{
+    roster = await fetch(`${API}/drivers`).then(r => r.json());
+  }catch(e){ roster = []; }
+  drawRoster();
+  if(!currentDriver && roster.length) selectDriver(roster[0].driver_id);
+}
+
+function drawRoster(){
+  $('driverCount').textContent = roster.length ? `${roster.length}` : '';
+  if(!roster.length){
+    $('driverList').innerHTML =
+      '<p class="none">No drivers yet. Load the demo roster from the right-hand panel.</p>';
+    return;
+  }
+  $('driverList').innerHTML = '';
+  roster.forEach(d => {
+    const b = document.createElement('button');
+    b.className = 'trip ' + d.band;
+    b.setAttribute('aria-current', String(d.driver_id === currentDriver));
+    b.innerHTML = `<span class="row"><b></b><span class="score"></span></span><small></small>`;
+    b.querySelector('b').textContent = d.name;
+    b.querySelector('.score').textContent = d.per_trip.toFixed(1);
+    b.querySelector('small').textContent =
+      `${d.trips} trips · ${BAND_TEXT[d.band] || d.band}`;
+    b.onclick = () => selectDriver(d.driver_id);
+    $('driverList').appendChild(b);
+  });
+}
+
+async function selectDriver(id){
+  currentDriver = id;
+  drawRoster();
+  let d;
+  try{ d = await fetch(`${API}/drivers/${id}`).then(r => r.json()); }
+  catch(e){ return; }
+  if(d.detail) return;
+  drawDriverState(d);
+  drawDriverPane(d);
+}
+
+function drawDriverState(d){
+  if(!d){ $('stateNow').textContent = 'No driver selected';
+          $('stateMeta').textContent = 'Pick a driver to see how they drive';
+          buttons(); return; }
+  $('stateNow').textContent = d.name;
+  $('stateMeta').textContent =
+    `${d.vehicle || ''} ${d.plate ? '· ' + d.plate : ''} · ${d.trips} trips in ${d.window_days} days`;
+  buttons();
+}
+
+function drawDriverPane(d){
+  const pane = $('driverPane');
+  pane.innerHTML = '';
+
+  const grid = document.createElement('div');
+  grid.className = 'dgrid';
+  const clean = d.trips - d.flagged_trips;
+  [[d.per_trip.toFixed(1), 'weighted events per trip', d.band],
+   [BAND_TEXT[d.band] || d.band, `over ${d.window_days} days`, d.band],
+   [`${d.flagged_trips}/${d.trips}`, 'trips with a flag', ''],
+   [clean, 'trips with nothing at all', '']].forEach(([big, small, band]) => {
+    const s = document.createElement('div');
+    s.className = 'stat ' + (band || '');
+    s.innerHTML = '<b></b><span></span>';
+    s.querySelector('b').textContent = big;
+    s.querySelector('span').textContent = small;
+    grid.appendChild(s);
+  });
+  pane.appendChild(grid);
+
+  const types = Object.entries(d.per_type || {})
+    .sort((a, b) => b[1] - a[1]);
+  const h = document.createElement('h3');
+  h.style.cssText = 'font-size:12px;font-weight:650;color:var(--dim);margin-bottom:6px';
+  h.textContent = types.length ? 'What they actually do' : '';
+  pane.appendChild(h);
+
+  if(!types.length){
+    const p = document.createElement('p');
+    p.className = 'none';
+    p.textContent = 'Nothing flagged in this window.';
+    pane.appendChild(p);
+  }
+
+  types.forEach(([etype, n]) => {
+    const row = document.createElement('div');
+    row.className = 'habit';
+    row.innerHTML = `<b></b><span class="track"><i></i></span><span class="n"></span>`;
+    row.querySelector('b').textContent = label(etype);
+    row.querySelector('i').style.width = Math.round(100 * n / Math.max(1, d.trips)) + '%';
+    row.querySelector('.n').textContent = `${n} of ${d.trips} trips`;
+    pane.appendChild(row);
+  });
+
+  const note = document.createElement('p');
+  note.className = 'note';
+  note.textContent =
+    'A trip score halves every two minutes, because it decides whether to interrupt a ride '
+    + 'happening now. This one does not decay: it counts flagged trips over '
+    + d.window_days + ' days and divides by trips driven, so working more shifts does not '
+    + 'make someone look worse.';
+  pane.appendChild(note);
+}
+
+/* ---------------- actions ---------------- */
+async function post(path, body){
+  const r = await fetch(API + path, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: body === undefined ? undefined : JSON.stringify(body)
+  });
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok) throw new Error(j.detail || `request failed (${r.status})`);
+  return j;
+}
+
+async function move(to){
+  $('err').textContent = '';
+  try{
+    const t = await post(`/trips/${current}/state`, {to, by:'operator'});
+    trips[current] = t;
+    drawTrips(); drawState();
+  }catch(e){ $('err').textContent = e.message; }
+}
+
+$('bVerify').onclick   = () => move('verifying');
+$('bEscalate').onclick = () => move('escalated');
+$('bFalse').onclick    = () => move('false_alarm');
+$('bResolve').onclick  = () => move('resolved');
+$('bClose').onclick    = () => move('closed');
+
+$('bCheckin').onclick = async () => {
+  $('err').textContent = '';
+  try{ await post(`/trips/${current}/checkin`); }
+  catch(e){ $('err').textContent = e.message; }
+};
+
+$('bSeed').onclick = async () => {
+  $('err').textContent = '';
+  $('bSeed').disabled = true;
+  try{
+    await post('/drivers/seed');
+    currentDriver = null;
+    showView('drivers');
+  }catch(e){ $('err').textContent = e.message; }
+  finally{ $('bSeed').disabled = false; }
+};
+
+const CHECK_TEXT = {
+  eta_advantage:'Drone arrives sooner than an ambulance',
+  weather:'Wind and rain within limits',
+  battery:'Enough battery for the round trip',
+  geofence:'Outside every no-fly zone',
+};
+
+$('bGate').onclick = async () => {
+  $('err').textContent = '';
+  try{
+    const g = await post(`/gate/${current}`, {});
+    showGate(g);
+  }catch(e){ $('err').textContent = e.message; }
+};
+
+function showGate(g){
+  $('checks').innerHTML = '';
+  Object.entries(g.checks).forEach(([k, ok]) => {
+    const row = document.createElement('div');
+    row.className = 'check ' + (ok ? 'pass' : 'fail');
+    row.innerHTML = `<i>${ok ? '✓' : '✕'}</i><span></span>`;
+    row.querySelector('span').textContent = CHECK_TEXT[k] || label(k);
+    $('checks').appendChild(row);
+  });
+  const v = $('gateVerdict');
+  v.className = 'verdict ' + (g.approved ? 'yes' : 'no');
+  v.innerHTML = g.approved
+    ? 'A drone would help here.<small>You still have to send it.</small>'
+    : `Not sending a drone.<small>${g.failed.map(f => label(f)).join(', ')}</small>`;
+  $('gateBox').hidden = false;
+  gateOk = g.approved;
+  buttons();
+}
+
+$('bDispatch').onclick = async () => {
+  $('err').textContent = '';
+  try{
+    const t = await post(`/gate/${current}/confirm`);
+    trips[current] = t;
+    gateOk = false;
+    drawTrips(); drawState();
+  }catch(e){ $('err').textContent = e.message; }
+};
+
+/* ---------------- live feed ---------------- */
+(function connect(){
+  const ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/ws/dashboard');
+  ws.onopen = () => { $('conn').className = 'conn';
+                      $('conn').innerHTML = 'feed <b>live</b>'; };
+  ws.onclose = () => { $('conn').className = 'conn down';
+                       $('conn').innerHTML = 'feed <b>offline</b>';
+                       setTimeout(connect, 2500); };
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+
+    if(m.kind === 'reset'){ current = null; loadTrips(); $('timeline').innerHTML = '';
+                            return; }
+    if(m.kind === 'hello'){ (m.trips || []).forEach(t => {
+                              if(!t.id.startsWith('seed-')) trips[t.id] = t; });
+                            drawTrips(); return; }
+    if(m.kind === 'trip_started'){ trips[m.trip.id] = m.trip; drawTrips();
+                                   if(!current) select(m.trip.id); return; }
+    if(m.kind === 'gate'){ if(m.trip_id === current) showGate(m.result); return; }
+
+    if(m.kind === 'event'){
+      const t = trips[m.trip_id] || {id:m.trip_id, state:'monitoring'};
+      t.risk_score = m.score; t.tier = m.tier;
+      if(m.type === 'state_change' && m.payload) t.state = m.payload.to;
+      trips[m.trip_id] = t;
+      drawTrips();
+      if(m.trip_id === current){ drawState(); addEvent(m); }
+    }
+  };
+  setInterval(() => { try{ ws.send('p'); }catch(e){} }, 20000);
+})();
+
+fetch(`${API}/transitions`).then(r => r.json()).then(t => { TRANSITIONS = t; buttons(); });
+loadTrips();
+setInterval(() => { if(view === 'trips') loadTrips(); }, 15000);
+</script>
+</body>
+</html>

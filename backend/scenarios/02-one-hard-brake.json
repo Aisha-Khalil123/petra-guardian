@@ -1,0 +1,20 @@
+{
+  "name": "One unavoidable hard brake",
+  "note": "A child steps out. The driver brakes properly. Once.",
+  "because": "one real brake is driving, not a pattern",
+  "events": [
+    {
+      "at": 3,
+      "type": "harsh_brake",
+      "a_fwd": -4.6,
+      "hold_s": 0.9,
+      "gps_delta": 6.2
+    }
+  ],
+  "expect": {
+    "tier": "nominal",
+    "events": {
+      "harsh_brake": 1
+    }
+  }
+}

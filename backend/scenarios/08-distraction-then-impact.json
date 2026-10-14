@@ -1,0 +1,46 @@
+{
+  "name": "Distraction, then an impact",
+  "note": "The sequence the whole system exists for.",
+  "because": "risk built first, then the impact arrived on an open record",
+  "events": [
+    {
+      "at": 2,
+      "type": "phone_use",
+      "sensor": false,
+      "source": "driver_vision",
+      "payload": {
+        "confidence": 0.92
+      }
+    },
+    {
+      "at": 8,
+      "type": "phone_use",
+      "sensor": false,
+      "source": "driver_vision",
+      "payload": {
+        "confidence": 0.9
+      }
+    },
+    {
+      "at": 14,
+      "type": "harsh_brake",
+      "a_fwd": -7.8,
+      "hold_s": 1.1,
+      "gps_delta": 12.4
+    },
+    {
+      "at": 17,
+      "type": "rider_threat",
+      "sensor": false,
+      "source": "rider_app",
+      "payload": {
+        "intent": "immediate_threat",
+        "excerpt": "we hit something"
+      }
+    }
+  ],
+  "expect": {
+    "state": "elevated",
+    "min_score": 15
+  }
+}

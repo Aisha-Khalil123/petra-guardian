@@ -1,0 +1,23 @@
+{
+  "name": "A single glance at the phone",
+  "note": "One detection, then nothing for a minute.",
+  "because": "one lapse faded instead of accumulating",
+  "settle": 5,
+  "events": [
+    {
+      "at": 2,
+      "type": "phone_use",
+      "sensor": false,
+      "source": "driver_vision",
+      "payload": {
+        "confidence": 0.86
+      }
+    }
+  ],
+  "expect": {
+    "tier": "nominal",
+    "events": {
+      "phone_use": 1
+    }
+  }
+}

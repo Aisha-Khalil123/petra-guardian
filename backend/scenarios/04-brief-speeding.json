@@ -1,0 +1,20 @@
+{
+  "name": "Briefly over the limit while overtaking",
+  "note": "8 km/h over for three seconds.",
+  "because": "overtaking is not speeding",
+  "events": [
+    {
+      "at": 3,
+      "type": "speeding",
+      "over_kmh": 8,
+      "hold_s": 3
+    }
+  ],
+  "expect": {
+    "tier": "nominal",
+    "events": {
+      "speeding": 0,
+      "sensor_rejected": 1
+    }
+  }
+}

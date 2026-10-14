@@ -1,0 +1,32 @@
+{
+  "name": "Sustained speeding on Queen Rania Street",
+  "note": "22 km/h over, held for half a minute, twice.",
+  "because": "sustained speeding was counted both times",
+  "events": [
+    {
+      "at": 3,
+      "type": "speeding",
+      "over_kmh": 22,
+      "hold_s": 30
+    },
+    {
+      "at": 12,
+      "type": "speeding",
+      "over_kmh": 19,
+      "hold_s": 24
+    },
+    {
+      "at": 20,
+      "type": "sharp_corner",
+      "a_lat": 4.8,
+      "hold_s": 1.1
+    }
+  ],
+  "expect": {
+    "min_score": 6,
+    "events": {
+      "speeding": 2,
+      "sharp_corner": 1
+    }
+  }
+}

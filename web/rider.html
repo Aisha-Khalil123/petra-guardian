@@ -1,0 +1,883 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PetraRide — Safety Companion</title>
+<style>
+:root{
+  --ground:#040B1C;
+  --surface:#0A1733;
+  --raised:#102248;
+  --edge:#1B2F5C;
+  --ink:#E9EFFA;
+  --dim:#8296BC;
+  --amber:#FFB020;
+  --red:#FF5D52;
+  --go:#3DD68C;
+  box-sizing:border-box;
+}
+*,*::before,*::after{box-sizing:inherit;margin:0;padding:0}
+[hidden]{display:none !important}
+
+html,body{height:100%}
+body{
+  background:var(--ground);color:var(--ink);
+  font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  font-size:15px;line-height:1.5;
+  display:flex;flex-direction:column;
+  padding-top:env(safe-area-inset-top,0);
+  padding-bottom:env(safe-area-inset-bottom,0);
+}
+
+header{background:var(--surface);border-bottom:1px solid var(--edge);
+       display:flex;align-items:center;gap:11px;padding:13px 20px;flex:none}
+.mark{width:30px;height:30px;border-radius:8px;background:var(--ink);color:var(--surface);
+      display:grid;place-content:center;font-weight:800;font-size:15px;flex:none}
+header .name{font-weight:700;letter-spacing:-.015em;line-height:1.2;font-size:15px}
+header .name span{display:block;font-size:11px;font-weight:400;color:var(--dim);
+                  letter-spacing:0}
+header .right{margin-left:auto;display:flex;align-items:center;gap:9px}
+select{font:inherit;font-size:12px;font-weight:600;color:var(--ink);
+  background:var(--raised);border:1px solid var(--edge);border-radius:99px;padding:5px 11px}
+select option{background:var(--surface);color:var(--ink)}
+.status{font-size:11.5px;font-weight:600;color:var(--dim);
+        padding:5px 11px;border-radius:99px;border:1px solid var(--edge)}
+
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+@media (min-width:1000px){main{flex-direction:row}}
+
+.mapwrap{position:relative;flex:1;min-height:44vh;background:#0A1733}
+#map{position:absolute;inset:0}
+.maperr{position:absolute;inset:0;display:grid;place-content:center;
+        text-align:center;color:var(--dim);font-size:13.5px;padding:30px}
+
+aside{flex:none;background:var(--ground);display:flex;flex-direction:column;
+      border-top:1px solid var(--edge);min-height:0}
+@media (min-width:1000px){aside{width:420px;border-top:0;border-left:1px solid var(--edge)}}
+
+.pad{padding:18px 20px}
+h1{font-size:21px;font-weight:700;letter-spacing:-.025em;margin-bottom:14px}
+
+.pickers{display:flex;flex-direction:column;gap:8px;margin-bottom:13px}
+.field{position:relative}
+.field label{display:flex;align-items:center;gap:12px;background:var(--surface);
+             border-radius:11px;padding:10px 15px;border:1px solid var(--edge)}
+.field:focus-within label{border-color:var(--dim)}
+.field.done label{border-color:var(--go)}
+.field .dot{position:absolute;left:15px;top:50%;margin-top:-5px;z-index:1}
+.dot.ring{width:10px;height:10px;border-radius:50%;border:3px solid var(--ink);
+          background:var(--surface);box-sizing:border-box}
+.dot.square{width:9px;height:9px;border-radius:2px;background:var(--ink)}
+.field label>*{margin-left:22px}
+.field small{display:block;font-size:11px;font-weight:600;color:var(--dim)}
+.field input{width:100%;font:inherit;font-size:14.5px;font-weight:600;color:var(--ink);
+             border:0;background:transparent;outline:none;padding:1px 0}
+.field input::placeholder{font-weight:400;color:var(--dim)}
+
+.suggest{position:absolute;left:0;right:0;top:100%;margin-top:6px;z-index:20;
+  list-style:none;background:var(--raised);border:1px solid var(--edge);
+  border-radius:11px;overflow:hidden;box-shadow:0 14px 34px rgba(0,0,0,.5)}
+.suggest li button{display:block;width:100%;text-align:left;font:inherit;
+  cursor:pointer;background:none;border:0;padding:11px 15px;color:var(--ink)}
+.suggest li button:hover,.suggest li button:focus{background:var(--edge)}
+.suggest b{display:block;font-size:13.5px;font-weight:600}
+.suggest small{display:block;font-size:11.5px;color:var(--dim);
+               overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.suggest .note{padding:11px 15px;font-size:12.5px;color:var(--dim)}
+
+button.go{width:100%;font:inherit;font-size:15px;font-weight:650;
+  background:var(--ink);color:var(--ground);border:0;border-radius:11px;
+  padding:14px;cursor:pointer}
+button.go:disabled{background:var(--raised);color:var(--dim);cursor:not-allowed}
+button:focus-visible,select:focus-visible,input:focus-visible{
+  outline:2px solid var(--amber);outline-offset:2px}
+
+.quick{margin-top:14px}
+.quick>span{font-size:11.5px;color:var(--dim)}
+.routes{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.route{font:inherit;font-size:12px;font-weight:600;color:var(--ink);cursor:pointer;
+  background:var(--surface);border:1px solid var(--edge);border-radius:99px;padding:7px 13px}
+.route:hover{border-color:var(--dim)}
+
+.trip{background:var(--surface);border:1px solid var(--edge);
+      border-radius:11px;padding:15px}
+.trip .row{display:flex;justify-content:space-between;align-items:baseline}
+.trip .eta{font-weight:650;font-variant-numeric:tabular-nums}
+.trip .km{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+.trip .km{font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+.trip .who{display:flex;align-items:center;gap:12px;margin-bottom:11px;
+           padding-bottom:11px;border-bottom:1px solid var(--edge)}
+.trip .who .pic{flex:none;line-height:0}
+.trip .who .txt{display:flex;flex-direction:column}
+.trip .who small{font-size:11.5px;font-weight:400;color:var(--dim)}
+.trip .who b{font-size:14.5px;font-weight:650}
+.bar{height:5px;background:var(--edge);border-radius:99px;overflow:hidden;margin-top:12px}
+.bar{height:5px;background:var(--edge);border-radius:99px;overflow:hidden;margin-top:12px}
+.bar i{display:block;height:100%;background:var(--ink);width:0;transition:width .25s linear}
+.offroute{margin-top:12px;font-size:13px;color:#2A1C00;background:var(--amber);
+          border-radius:9px;padding:10px 12px;display:none}
+.offroute.show{display:block}
+.offroute.watch{background:var(--raised);color:var(--dim)}
+.tickerr{margin-top:10px;font-size:12.5px;color:var(--red);display:none}
+.tickerr.show{display:block}
+
+.tabs{display:flex;gap:2px;padding:0 20px;border-top:1px solid var(--edge);
+      background:var(--surface)}
+.tab{font:inherit;font-size:12.5px;font-weight:650;padding:11px 15px;border:0;
+  background:transparent;color:var(--dim);cursor:pointer;
+  border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--amber)}
+.panel{flex:1;min-height:250px;overflow-y:auto;padding:17px 20px;background:var(--ground)}
+.empty{color:var(--dim);font-size:13.5px;max-width:42ch}
+
+ol{list-style:none;border-left:1px solid var(--edge);padding-left:18px;
+   display:flex;flex-direction:column;gap:9px}
+ol li{position:relative}
+ol li::before{content:"";position:absolute;left:-23px;top:16px;width:9px;height:9px;
+  border-radius:50%;background:var(--amber);border:2px solid var(--ground)}
+ol li.final::before{background:var(--go)}
+li.final .card{background:transparent;border-style:dashed;cursor:default}
+li.final .card b{color:var(--go)}
+.card{width:100%;text-align:left;font:inherit;cursor:pointer;color:var(--ink);
+  background:var(--surface);border:1px solid var(--edge);border-radius:10px;padding:12px 15px}
+.card:hover{border-color:var(--dim)}
+.card .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.card b{font-size:14px;font-weight:650}
+.card time{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+.card p{font-size:12.5px;color:var(--dim);margin-top:3px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+.sheet{position:absolute;left:12px;right:12px;bottom:12px;z-index:5;
+  max-width:520px;margin:0 auto;background:var(--surface);
+  border:1px solid var(--edge);border-radius:14px;padding:16px 20px 20px;
+  box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.grip{width:34px;height:3px;border-radius:99px;background:var(--edge);margin:0 auto 13px}
+.sheet .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.sheet .eyebrow{font-size:11.5px;color:var(--dim)}
+.sheet h2{font-size:19px;font-weight:700;letter-spacing:-.025em;margin-top:1px}
+.sheet .body{margin-top:12px;font-size:13.5px;white-space:pre-line;
+             max-height:32vh;overflow-y:auto;color:#C9D6EC}
+.x{font:inherit;font-size:12px;font-weight:600;cursor:pointer;color:var(--dim);
+   background:var(--raised);border:1px solid var(--edge);border-radius:99px;padding:5px 12px}
+.x:hover{color:var(--ink)}
+
+.chat{display:flex;flex-direction:column;height:100%;min-height:0}
+.intro{background:var(--surface);border:1px solid var(--edge);
+       border-radius:11px;padding:14px;margin-bottom:12px}
+.intro b{font-size:14px}
+.intro p{font-size:12.5px;color:var(--dim);margin-top:5px}
+.msgs{flex:1;min-height:110px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.me{align-self:flex-end;max-width:85%;background:var(--ink);color:var(--ground);
+    border-radius:14px 14px 4px 14px;padding:9px 14px;font-size:13.5px;font-weight:500}
+.them{max-width:92%;font-size:13.5px;white-space:pre-line;color:#C9D6EC}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{font:inherit;font-size:12px;font-weight:600;color:var(--ink);cursor:pointer;
+  background:var(--surface);border:1px solid var(--edge);border-radius:99px;padding:7px 12px}
+.chip:hover{border-color:var(--dim)}
+.ask{display:flex;gap:8px;align-items:flex-end;margin-top:12px;
+     border:1px solid var(--edge);background:var(--surface);border-radius:12px;padding:6px}
+textarea{flex:1;font:inherit;font-size:13.5px;border:0;resize:none;outline:none;
+  padding:7px;max-height:96px;min-height:36px;background:transparent;color:var(--ink)}
+textarea::placeholder{color:var(--dim)}
+.send{width:36px;height:36px;flex:none;border:0;border-radius:50%;cursor:pointer;
+      background:var(--ink);color:var(--ground);font-size:17px;line-height:1}
+.send:disabled{background:var(--raised);color:var(--dim)}
+.thinking{font-size:12px;color:var(--dim)}
+.chaterr{font-size:12.5px;color:var(--red)}
+
+.devrow{display:flex;align-items:center;gap:8px;margin-top:13px;
+        font-size:12px;color:var(--dim)}
+.devrow input{accent-color:var(--amber)}
+
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="mark">P</div>
+  <div class="name">PetraRide<span>Safety Companion</span></div>
+  <div class="right">
+    <select id="lang" aria-label="Language">
+      <option value="en">English</option>
+      <option value="ar">العربية</option>
+    </select>
+    <span class="status" id="status" hidden></span>
+  </div>
+</header>
+
+<main>
+  <div class="mapwrap">
+    <div id="map"></div>
+    <div class="maperr" id="maperr" hidden>The map didn't load. The ride still works without it.</div>
+
+    <div class="sheet" id="sheet" hidden>
+      <div class="grip"></div>
+      <div class="head">
+        <div>
+          <div class="eyebrow" id="sheetEyebrow">Now passing through</div>
+          <h2 id="sheetArea"></h2>
+        </div>
+        <button class="x" id="sheetClose">Close</button>
+      </div>
+      <div class="body" id="sheetBody" dir="auto"></div>
+    </div>
+  </div>
+
+  <aside>
+    <div class="pad">
+      <h1 id="whereTo">Where to?</h1>
+
+      <div class="pickers" id="pickers">
+        <div class="field" id="fPickup">
+          <span class="dot ring"></span>
+          <label>
+            <small id="lblPickup">Pickup</small>
+            <input type="text" id="inPickup" autocomplete="off"
+                   placeholder="e.g. Jabal Amman" aria-label="Pickup location">
+          </label>
+          <ul class="suggest" id="sPickup" hidden></ul>
+        </div>
+        <div class="field" id="fDropoff">
+          <span class="dot square"></span>
+          <label>
+            <small id="lblDropoff">Drop-off</small>
+            <input type="text" id="inDropoff" autocomplete="off"
+                   placeholder="e.g. Amman Citadel" aria-label="Drop-off location">
+          </label>
+          <ul class="suggest" id="sDropoff" hidden></ul>
+        </div>
+      </div>
+
+      <button class="go" id="start" disabled>Start ride</button>
+
+
+      <div class="trip" id="trip" hidden>
+        <div class="who" id="who"></div>
+        <div class="row">
+          <span class="eta" id="eta"></span>
+          <span class="km" id="km"></span>
+        </div>
+        <div class="bar"><i id="bar"></i></div>
+        <div class="offroute" id="offroute"></div>
+        <div class="tickerr" id="tickerr"></div>
+        <button class="go" id="again" style="margin-top:14px" hidden>Plan another ride</button>
+      </div>
+
+      <div class="devrow">
+        <input type="checkbox" id="deviate">
+        <label for="deviate">Simulate the driver leaving the route</label>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab" id="tabTimeline" role="tab" aria-selected="true">Trip timeline</button>
+      <button class="tab" id="tabChat" role="tab" aria-selected="false">Ride Guardian</button>
+    </div>
+
+    <div class="panel" id="panelTimeline" role="tabpanel">
+      <p class="empty" id="timelineEmpty">Pick a route and start the ride. You'll get verified
+         information about each area you pass through.</p>
+      <ol id="timeline"></ol>
+    </div>
+
+    <div class="panel chat" id="panelChat" role="tabpanel" hidden>
+      <div class="intro">
+        <b>Ride Guardian</b>
+        <p id="introText">Ask about where you are, the nearest pharmacy or hospital, or whether
+           this road really leads to your destination.</p>
+      </div>
+      <div class="msgs" id="msgs">
+        <div class="chips" id="chips"></div>
+      </div>
+      <div class="ask">
+        <textarea id="input" rows="1" placeholder="Ask about your ride…"></textarea>
+        <button class="send" id="send" disabled aria-label="Send">&rsaquo;</button>
+      </div>
+    </div>
+  </aside>
+</main>
+<script src="avatars.js"></script>
+<script>
+const API = location.origin;
+// The shell page passes ?trip= so the rider and driver views share one
+// incident record. Standalone, we make our own.
+const TRIP = new URLSearchParams(location.search).get('trip')
+             || 'trip-' + Math.random().toString(36).slice(2, 8);
+const STEP_M = 250;        // sample a real route vertex this often
+const STEP_MS = 2500;      // and take this long to drive each one
+
+const T = {
+  en: {
+    whereTo:'Where to?', start:'Start ride', again:'Plan another ride',
+    finding:'Finding your route…', inProgress:'Trip in progress', arrived:'Arrived',driver:'Your driver',
+    youArrived:"You've arrived", toGo:'min to destination',
+    arrivedAt:'Arrived',
+    passing:'Now passing through', close:'Close',
+    timeline:'Trip timeline', chatTab:'Ride Guardian',
+    empty:'Choose where you are and where you are going. As you travel, you will get checked information about each area you pass.',
+    riding:'Areas you pass will appear here.',
+    intro:'Ask about where you are, the nearest pharmacy or hospital, or whether this road really leads to your destination.',
+    placeholder:'Ask about your ride…', thinking:'Ride Guardian is checking…',
+    chips:['Where am I right now?','Where is the nearest pharmacy?',
+           'This road feels unfamiliar. Are we still going the right way?',
+           'How long until I arrive?'],
+    offroute:'Your driver has taken a different route. This is usually due to traffic. The safety team can see this trip.',
+    deviate:'Simulate the driver leaving the route',
+    tooShort:'Too short to show a deviation — the rule needs a full minute off route, so pick a trip of about 10 km or more.',
+    pickup:'Pickup', dropoff:'Drop-off',
+    pickupHint:'e.g. Jabal Amman', dropoffHint:'e.g. Amman Citadel',
+    noMatch:'No places found', noSuggest:"Couldn't load suggestions",
+  },
+  ar: {
+    whereTo:'إلى أين؟', start:'ابدأ الرحلة', again:'خطّط رحلة أخرى',
+    finding:'جارٍ إيجاد الطريق…', inProgress:'الرحلة جارية', arrived:'وصلت',driver:'سائقك',
+    youArrived:'لقد وصلت', toGo:'دقيقة حتى الوجهة',
+    arrivedAt:'وصلت',
+    passing:'تمرّ الآن في', close:'إغلاق',
+    timeline:'مسار الرحلة', chatTab:'حارس الرحلة',
+    empty:'اختر الطريق وابدأ الرحلة. ستصلك معلومات موثقة عن كل منطقة تمرّ بها.',
+    riding:'ستظهر هنا معلومات المناطق أثناء الرحلة.',
+    intro:'اسأل عن مكانك الآن، أقرب صيدلية أو مستشفى، أو هل هذا الطريق يوصلك إلى وجهتك.',
+    placeholder:'اسأل عن رحلتك…', thinking:'حارس الرحلة يتحقق…',
+    chips:['أين أنا الآن؟','أين أقرب صيدلية؟',
+           'الطريق يبدو غريباً، هل ما زلنا على الطريق الصحيح؟','كم بقي حتى أصل؟'],
+    offroute:'سلك السائق طريقاً مختلفاً. عادةً يكون ذلك بسبب الازدحام. فريق السلامة يتابع هذه الرحلة.',
+    deviate:'محاكاة خروج السائق عن الطريق',
+    tooShort:'قصير جداً لإظهار الانحراف — القاعدة تحتاج دقيقة كاملة خارج المسار، فاختر رحلة بطول ١٠ كم أو أكثر.',
+    pickup:'نقطة الانطلاق', dropoff:'الوجهة',
+    pickupHint:'مثال: جبل عمّان', dropoffHint:'مثال: جبل القلعة',
+    noMatch:'لا توجد نتائج', noSuggest:'تعذّر تحميل الاقتراحات',
+  },
+};
+let lang = 'en', L = T.en;
+
+const $ = id => document.getElementById(id);
+let map, mapReady = false, layers = {};
+let phase = 'idle', coords = null, meta = null, cancelled = false;
+let position = null, previous = null, posAt = 0;
+let msgs = [], seen = new Set();
+
+/* ---------------- maps ---------------- */
+async function loadMap(){
+  try{
+    const { key } = await fetch(`${API}/mapkey`).then(r => r.json());
+    if(!key) throw new Error('no key');
+    await new Promise((res, rej) => {
+      window.__ready = res;
+      const s = document.createElement('script');
+      s.src = `https://maps.googleapis.com/maps/api/js?key=${key}&loading=async&callback=__ready`;
+      s.async = true; s.onerror = rej;
+      document.head.appendChild(s);
+    });
+    map = new google.maps.Map($('map'), {
+      center:{lat:31.9539, lng:35.9106}, zoom:12,
+      disableDefaultUI:true, zoomControl:true, clickableIcons:false,
+      styles:[
+        {featureType:'poi', stylers:[{visibility:'off'}]},
+        {featureType:'transit', stylers:[{visibility:'off'}]},
+        {elementType:'geometry', stylers:[{color:'#0A1733'}]},
+        {elementType:'labels.text.fill', stylers:[{color:'#8296BC'}]},
+        {elementType:'labels.text.stroke', stylers:[{color:'#040B1C'}]},
+        {featureType:'road', elementType:'geometry', stylers:[{color:'#13264D'}]},
+        {featureType:'road.arterial', elementType:'geometry', stylers:[{color:'#17305F'}]},
+        {featureType:'road.highway', elementType:'geometry', stylers:[{color:'#1B3A71'}]},
+        {featureType:'water', elementType:'geometry', stylers:[{color:'#030916'}]},
+        {featureType:'landscape', elementType:'geometry', stylers:[{color:'#07122A'}]},
+        {featureType:'administrative', elementType:'geometry.stroke',
+         stylers:[{color:'#1B2F5C'}]},
+      ],
+    });
+    mapReady = true;
+  }catch(e){
+    $('maperr').hidden = false;
+  }
+}
+
+const CAR = `<svg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'>
+<circle cx='22' cy='22' r='19' fill='#FFB020' stroke='#040B1C' stroke-width='2.5'/>
+<path d='M13 25l2-6a3 3 0 0 1 3-2h8a3 3 0 0 1 3 2l2 6v5h-3v-2H16v2h-3z' fill='#2A1C00'/>
+<circle cx='17' cy='25' r='1.6' fill='#FFB020'/><circle cx='27' cy='25' r='1.6' fill='#FFB020'/></svg>`;
+
+function drawRoute(path, a, b){
+  if(!mapReady) return;
+  const g = google.maps;
+  ['line','a','b'].forEach(k => layers[k] && layers[k].setMap(null));
+  const dot = fill => ({path:g.SymbolPath.CIRCLE, scale:7, fillColor:fill,
+                        fillOpacity:1, strokeColor:'#040B1C', strokeWeight:3});
+  layers.a = new g.Marker({map, position:a, icon:dot('#E9EFFA')});
+  layers.b = new g.Marker({map, position:b, icon:dot('#3DD68C')});
+  layers.line = new g.Polyline({map, path, strokeColor:'#E9EFFA',
+                                strokeWeight:4, strokeOpacity:.85});
+  const bounds = new g.LatLngBounds();
+  path.forEach(p => bounds.extend(p));
+  map.fitBounds(bounds, {top:60, bottom:140, left:40, right:40});
+}
+
+function moveCar(p){
+  if(!mapReady) return;
+  const g = google.maps;
+  if(!layers.car){
+    layers.car = new g.Marker({map, position:p, zIndex:999, icon:{
+      url:'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(CAR),
+      scaledSize:new g.Size(44,44), anchor:new g.Point(22,22)}});
+  } else layers.car.setPosition(p);
+}
+
+/* ---------------- route maths ---------------- */
+function dist(a, b){
+  const R = 6371000, r = x => x * Math.PI / 180;
+  const h = Math.sin(r(b.lat-a.lat)/2)**2
+          + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng-a.lng)/2)**2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+// Real vertices off the returned polyline, roughly every STEP_M. Never invented points.
+function sample(pts){
+  if(pts.length < 2) return pts;
+  const out = [pts[0]];
+  let acc = 0;
+  for(let i = 1; i < pts.length; i++){
+    acc += dist(pts[i-1], pts[i]);
+    if(acc >= STEP_M){ out.push(pts[i]); acc = 0; }
+  }
+  if(out[out.length-1] !== pts[pts.length-1]) out.push(pts[pts.length-1]);
+  return out;
+}
+
+// Push a stretch of the drive sideways, to exercise the deviation rule.
+// The backend only reports a deviation once the car has been more than 500 m
+// off the planned line for a full minute, so the detour has to last longer
+// than that in wall time — at 2.5 s a step, at least 28 steps.
+const HOLD_S = 25;                      // matches DEVIATION_HOLD_S server-side
+const DETOUR_STEPS = Math.ceil((HOLD_S + 40) * 1000 / STEP_MS);
+
+function withDetour(steps){
+  const from = Math.max(1, Math.floor(steps.length * 0.15));
+  const span = Math.min(DETOUR_STEPS, steps.length - from - 1);
+  // Below this the detour cannot stay clear long enough to complete the
+  // 60-second hold, so the rule would correctly never fire.
+  if(span < 16) return null;
+
+  // Leave quickly, stay well clear, rejoin quickly. A smooth arc spends too
+  // much of its time near the route to ever complete the 60-second hold.
+  const ramp = Math.max(1, Math.round(span * 0.08));
+  return steps.map((p, i) => {
+    if(i < from || i >= from + span) return p;
+    const n = i - from;
+    const k = n < ramp            ? n / ramp
+            : n > span - ramp     ? (span - n) / ramp
+            : 1;
+    return {lat: p.lat + 0.012 * k, lng: p.lng + 0.007 * k};
+  });
+}
+
+/* ---------------- address pickers ---------------- */
+// One session token covers the keystrokes plus the final details call, so a
+// whole address lookup bills as one session rather than per character.
+let session = crypto.randomUUID();
+let chosen = {pickup:null, dropoff:null};
+
+function picker(which){
+  const input = $(which === 'pickup' ? 'inPickup' : 'inDropoff');
+  const list  = $(which === 'pickup' ? 'sPickup' : 'sDropoff');
+  const field = $(which === 'pickup' ? 'fPickup' : 'fDropoff');
+  let timer, reqId = 0;
+
+  const close = () => { list.hidden = true; list.innerHTML = ''; };
+
+  const show = items => {
+    list.innerHTML = '';
+    if(!items.length){
+      list.innerHTML = `<li class="note">${L.noMatch}</li>`;
+    } else {
+      items.forEach(it => {
+        const li = document.createElement('li');
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.innerHTML = '<b></b><small></small>';
+        b.querySelector('b').textContent = it.main;
+        b.querySelector('small').textContent = it.secondary;
+        b.onmousedown = e => e.preventDefault();      // keep focus off blur
+        b.onclick = () => choose(it);
+        li.appendChild(b);
+        list.appendChild(li);
+      });
+    }
+    list.hidden = false;
+  };
+
+  async function choose(it){
+    close();
+    input.value = it.main;
+    try{
+      const p = await fetch(
+        `${API}/places/resolve?place_id=${encodeURIComponent(it.placeId)}`
+        + `&session=${session}`).then(r => r.json());
+      if(p.detail) throw new Error(p.detail);
+      chosen[which] = {lat:p.lat, lng:p.lng, address:p.address || it.main};
+      field.classList.add('done');
+      session = crypto.randomUUID();                  // session ends here
+      ready();
+    }catch(e){
+      list.innerHTML = `<li class="note">${e.message}</li>`;
+      list.hidden = false;
+    }
+  }
+
+  input.oninput = () => {
+    chosen[which] = null;
+    field.classList.remove('done');
+    ready();
+    clearTimeout(timer);
+    const text = input.value.trim();
+    if(text.length < 2){ close(); return; }
+    const id = ++reqId;
+    timer = setTimeout(async () => {
+      try{
+        const items = await fetch(
+          `${API}/places/search?q=${encodeURIComponent(text)}&session=${session}`)
+          .then(r => r.json());
+        if(id === reqId) show(Array.isArray(items) ? items : []);
+      }catch(e){
+        if(id === reqId){
+          list.innerHTML = `<li class="note">${L.noSuggest}</li>`;
+          list.hidden = false;
+        }
+      }
+    }, 300);
+  };
+
+  input.onblur = () => setTimeout(close, 150);
+  input.onfocus = () => { if(input.value.trim().length >= 2) input.oninput(); };
+}
+
+function ready(){
+  $('start').disabled = !(chosen.pickup && chosen.dropoff);
+}
+
+
+
+/* ---------------- the ride ---------------- */
+async function begin(){
+  if(!(chosen.pickup && chosen.dropoff)) return;
+  phase = 'starting';
+  $('start').textContent = L.finding;
+  $('start').disabled = true;
+  $('timeline').innerHTML = '';
+  $('timelineEmpty').textContent = L.riding;
+  $('timelineEmpty').hidden = false;
+  seen.clear();
+
+  try{
+    const body = {pickup: chosen.pickup, dropoff: chosen.dropoff};
+    const r = await fetch(`${API}/trip/${TRIP}/start`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(body)
+    }).then(r => r.json());
+    if(r.detail) throw new Error(r.detail);
+
+    coords = r.coordinates;
+    meta = {km: r.distanceMeters / 1000, min: Math.round(r.durationSec / 60)};
+    drawRoute(coords, {lat:chosen.pickup.lat, lng:chosen.pickup.lng},
+                      {lat:chosen.dropoff.lat, lng:chosen.dropoff.lng});
+
+    phase = 'riding';
+    $('pickers').hidden = true;
+    $('whereTo').hidden = true;
+    $('start').hidden = true;
+    $('trip').hidden = false;
+    if(r.driver){
+      $('who').innerHTML =
+        '<span class="pic"></span><span class="txt"><small></small><b></b></span>';
+      $('who').querySelector('.pic').innerHTML = avatarSvg(r.driverId, 46);
+      $('who').querySelector('small').textContent = L.driver;
+      $('who').querySelector('b').textContent = r.driver;
+    }
+    setStatus(L.inProgress);
+
+    let steps = sample(coords);
+    if($('deviate').checked){
+      const bent = withDetour(steps);
+      if(bent) steps = bent;
+      else tickErr(L.tooShort);
+    }
+    drive(steps);
+  }catch(e){
+    $('start').textContent = L.start;
+    $('start').disabled = false;
+    alert('Could not start the ride: ' + e.message);
+  }
+}
+
+function drive(steps){
+  cancelled = false;
+  const queue = [];
+  let draining = false, animDone = false, i = 0, segStart = performance.now();
+
+  const drain = async () => {
+    if(draining) return;
+    draining = true;
+    while(queue.length && !cancelled){
+      const { p, final } = queue.shift();
+      try{
+        const res = await fetch(`${API}/trip/${TRIP}/tick`, {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({lat:p.lat, lng:p.lng, final, lang})
+        });
+        const r = await res.json();
+        // A failed tick must not stop the ride, but it must not look like
+        // "no areas here" either — say so once and keep driving.
+        if(!res.ok) throw new Error(r.detail || `tick failed (${res.status})`);
+        tickErr(null);
+        offRoute(r);
+        if(r.changed) addArea(r);
+      }catch(e){
+        console.error('tick', e);
+        tickErr(e.message);
+      }
+    }
+    draining = false;
+    if(animDone && !cancelled) arrive();
+  };
+
+  moveCar(steps[0]);
+  track(steps[0]);
+  queue.push({p:steps[0], final:steps.length === 1});
+  drain();
+
+  const frame = now => {
+    if(cancelled) return;
+    const k = Math.min(1, (now - segStart) / STEP_MS);
+    const a = steps[i], b = steps[i+1];
+    if(b){
+      const at = {lat:a.lat + (b.lat-a.lat)*k, lng:a.lng + (b.lng-a.lng)*k};
+      moveCar(at); track(at);
+    }
+    progress((i + k) / Math.max(1, steps.length - 1));
+    if(k >= 1){
+      i++; segStart = now;
+      const final = i >= steps.length - 1;
+      queue.push({p:steps[i], final});
+      drain();
+      if(final){ animDone = true; if(!draining) arrive(); return; }
+    }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
+function track(p){
+  const now = Date.now();
+  if(!position || now - posAt > 5000){ previous = position; posAt = now; }
+  position = p;
+}
+
+function progress(k){
+  $('bar').style.width = (k * 100) + '%';
+  $('km').textContent = meta.km.toFixed(1) + ' km';
+  $('eta').textContent = Math.max(0, Math.round(meta.min * (1 - k))) + ' ' + L.toGo;
+}
+
+function arrive(){
+  phase = 'arrived';
+  setStatus(L.arrived);
+  $('eta').textContent = L.youArrived;
+  $('bar').style.width = '100%';
+  $('again').hidden = false;
+
+  // close the timeline with where the ride ended, so the record reads
+  // start to finish rather than trailing off at the last district
+  addArea({
+    area_name: L.arrivedAt,
+    message: (chosen.dropoff && chosen.dropoff.address) || '',
+    sent_at: Date.now() / 1000,
+    final: true,
+  });
+}
+
+let lastTickErr = null;
+function tickErr(msg){
+  if(msg === lastTickErr) return;
+  lastTickErr = msg;
+  const el = $('tickerr');
+  el.textContent = msg ? `Area lookup failed — ${msg}` : '';
+  el.classList.toggle('show', !!msg);
+}
+
+function offRoute(r){
+  const el = $('offroute');
+  if(r.on_route === false){
+    el.textContent = L.offroute;
+    el.className = 'offroute show';
+  } else if(r.off_route){
+    el.textContent = `${r.meters_off_route} m off route — ${r.off_route_seconds}s, ${r.off_route_ticks} reports`;    el.className = 'offroute show watch';
+  } else {
+    el.className = 'offroute';
+  }
+}
+
+function setStatus(text){
+  $('status').textContent = text;
+  $('status').hidden = !text;
+}
+
+/* ---------------- area cards ---------------- */
+function addArea(r){
+  if(seen.has(r.area_name)) return;
+  seen.add(r.area_name);
+  $('timelineEmpty').hidden = true;
+
+  if(!r.final){
+    $('sheetArea').textContent = r.area_name;
+    $('sheetBody').textContent = r.message;
+    $('sheet').hidden = false;
+  }
+
+  const li = document.createElement('li');
+  if(r.final) li.className = 'final';
+  const time = new Date((r.sent_at || Date.now()/1000) * 1000)
+    .toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  li.innerHTML = `<button class="card">
+      <span class="top"><b></b><time>${time}</time></span>
+      <p dir="auto"></p></button>`;
+  li.querySelector('b').textContent = r.area_name;
+  li.querySelector('p').textContent = r.message;
+  if(r.final){
+    li.querySelector('button').disabled = true;
+  } else {
+    li.querySelector('button').onclick = () => {
+      $('sheetArea').textContent = r.area_name;
+      $('sheetBody').textContent = r.message;
+      $('sheet').hidden = false;
+    };
+  }
+  $('timeline').prepend(li);
+}
+
+/* ---------------- chat ---------------- */
+function drawChips(){
+  $('chips').innerHTML = '';
+  if(msgs.length) return;
+  L.chips.forEach(text => {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.type = 'button'; b.textContent = text;
+    b.onclick = () => ask(text);
+    $('chips').appendChild(b);
+  });
+}
+
+function bubble(cls, text){
+  const d = document.createElement('div');
+  d.className = cls;
+  d.dir = 'auto';
+  d.textContent = text;
+  $('msgs').appendChild(d);
+  $('msgs').scrollTop = $('msgs').scrollHeight;
+  return d;
+}
+
+let busy = false;
+async function ask(text){
+  const q = (text || $('input').value).trim();
+  if(!q || busy) return;
+  busy = true;
+  $('input').value = '';
+  $('send').disabled = true;
+  $('chips').innerHTML = '';
+
+  msgs.push({role:'user', content:q});
+  bubble('me', q);
+  const wait = bubble('thinking', L.thinking);
+
+  try{
+    const r = await fetch(`${API}/trip/${TRIP}/ask`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({lang, messages: msgs.slice(-20), position, previous})
+    }).then(r => r.json());
+    wait.remove();
+    if(r.detail) throw new Error(r.detail);
+    msgs.push({role:'assistant', content:r.reply});
+    bubble('them', r.reply);
+  }catch(e){
+    wait.remove();
+    bubble('chaterr', e.message);
+  }finally{
+    busy = false;
+    $('input').focus();
+  }
+}
+
+/* ---------------- language ---------------- */
+function applyLang(){
+  L = T[lang];
+  document.documentElement.lang = lang;
+  $('whereTo').textContent = L.whereTo;
+  $('start').textContent = phase === 'idle' ? L.start : $('start').textContent;
+  $('again').textContent = L.again;
+  $('sheetEyebrow').textContent = L.passing;
+  $('sheetClose').textContent = L.close;
+  $('tabTimeline').textContent = L.timeline;
+  $('tabChat').textContent = L.chatTab;
+  $('introText').textContent = L.intro;
+  $('input').placeholder = L.placeholder;
+  $('lblPickup').textContent = L.pickup;
+  $('lblDropoff').textContent = L.dropoff;
+  $('inPickup').placeholder = L.pickupHint;
+  $('inDropoff').placeholder = L.dropoffHint;
+  $('timelineEmpty').textContent = phase === 'idle' ? L.empty : L.riding;
+  document.querySelector('label[for=deviate]').textContent = L.deviate;
+  if(phase === 'riding') setStatus(L.inProgress);
+  if(phase === 'arrived') setStatus(L.arrived);
+  drawChips();
+}
+
+/* ---------------- wiring ---------------- */
+$('start').onclick = begin;
+$('again').onclick = () => location.reload();
+$('sheetClose').onclick = () => { $('sheet').hidden = true; };
+$('send').onclick = () => ask();
+$('input').oninput = e => { $('send').disabled = !e.target.value.trim(); };
+$('input').onkeydown = e => {
+  if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); ask(); }
+};
+$('lang').onchange = e => { lang = e.target.value; applyLang(); };
+
+$('tabTimeline').onclick = () => showTab(true);
+$('tabChat').onclick = () => showTab(false);
+function showTab(timeline){
+  $('tabTimeline').setAttribute('aria-selected', String(timeline));
+  $('tabChat').setAttribute('aria-selected', String(!timeline));
+  $('panelTimeline').hidden = !timeline;
+  $('panelChat').hidden = timeline;
+  if(!timeline) $('input').focus();
+}
+
+/* the safety team can ask the rider to check in */
+(function connect(){
+  const ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/ws/rider');
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if(m.kind !== 'checkin') return;
+    showTab(false);
+    const q = lang === 'ar'
+      ? 'فريق السلامة يتابع رحلتك. هل كل شيء على ما يرام؟'
+      : 'The safety team is watching this trip. Is everything alright?';
+    // It has to go into the conversation, not just onto the screen — a reply
+    // of "yes" means nothing to the model if it never saw the question.
+    msgs.push({role:'assistant', content:q});
+    $('chips').innerHTML = '';
+    bubble('them', q);
+  };
+  ws.onclose = () => setTimeout(connect, 3000);
+  setInterval(() => { try{ ws.send('p'); }catch(e){} }, 20000);
+})();
+
+picker('pickup');
+picker('dropoff');
+applyLang();
+loadMap();
+</script>
+</body>
+</html>

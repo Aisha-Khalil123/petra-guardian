@@ -1,0 +1,29 @@
+{
+  "name": "Driver leaves the route and stays off it",
+  "note": "What the rider app sends after 500 m for a full minute.",
+  "because": "a sustained deviation reached the operator",
+  "events": [
+    {
+      "at": 2,
+      "type": "route_deviation",
+      "sensor": false,
+      "source": "rider_app",
+      "payload": {
+        "meters": 820
+      }
+    },
+    {
+      "at": 10,
+      "type": "rider_concern",
+      "sensor": false,
+      "source": "rider_app",
+      "payload": {
+        "intent": "covert_help_request",
+        "excerpt": "this is a long way"
+      }
+    }
+  ],
+  "expect": {
+    "min_score": 7
+  }
+}

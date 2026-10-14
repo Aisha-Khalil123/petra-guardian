@@ -1,0 +1,26 @@
+{
+  "name": "A short detour around traffic",
+  "note": "Off the planned line, back on it within the minute.",
+  "because": "a brief detour never reached the deviation threshold",
+  "events": [
+    {
+      "at": 3,
+      "type": "sharp_corner",
+      "a_lat": 2.9,
+      "hold_s": 0.9
+    },
+    {
+      "at": 8,
+      "type": "sharp_corner",
+      "a_lat": 3.1,
+      "hold_s": 1.0
+    }
+  ],
+  "expect": {
+    "tier": "nominal",
+    "events": {
+      "sharp_corner": 0,
+      "sensor_rejected": 2
+    }
+  }
+}

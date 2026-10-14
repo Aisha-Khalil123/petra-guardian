@@ -1,0 +1,29 @@
+{
+  "name": "Two potholes on a rough road",
+  "note": "The accelerometer spikes hard. The car never slows down.",
+  "because": "the system saw both jolts and counted neither",
+  "events": [
+    {
+      "at": 3,
+      "type": "harsh_brake",
+      "a_fwd": -4.4,
+      "hold_s": 0.7,
+      "gps_delta": 0.3
+    },
+    {
+      "at": 9,
+      "type": "harsh_brake",
+      "a_fwd": -5.1,
+      "hold_s": 0.8,
+      "gps_delta": 0.4
+    }
+  ],
+  "expect": {
+    "tier": "nominal",
+    "max_score": 0.1,
+    "events": {
+      "harsh_brake": 0,
+      "sensor_rejected": 2
+    }
+  }
+}

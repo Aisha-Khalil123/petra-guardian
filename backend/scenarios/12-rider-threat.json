@@ -1,0 +1,21 @@
+{
+  "name": "Rider says they feel unsafe",
+  "note": "The keyword classifier fires before the chat replies.",
+  "because": "the rider's own words outweighed everything else",
+  "events": [
+    {
+      "at": 2,
+      "type": "rider_threat",
+      "sensor": false,
+      "source": "rider_app",
+      "payload": {
+        "intent": "immediate_threat",
+        "excerpt": "please help me"
+      }
+    }
+  ],
+  "expect": {
+    "tier": "elevated",
+    "min_score": 7
+  }
+}

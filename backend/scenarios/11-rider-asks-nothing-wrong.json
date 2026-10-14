@@ -1,0 +1,20 @@
+{
+  "name": "Rider asks where the nearest pharmacy is",
+  "note": "An ordinary question during an ordinary ride.",
+  "because": "a benign question changed nothing",
+  "events": [
+    {
+      "at": 2,
+      "type": "area_entered",
+      "sensor": false,
+      "source": "rider_app",
+      "payload": {
+        "area": "Al Jubeiha"
+      }
+    }
+  ],
+  "expect": {
+    "tier": "nominal",
+    "max_score": 0.1
+  }
+}

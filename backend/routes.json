@@ -1,0 +1,23 @@
+[
+  {
+    "id": "amman_north",
+    "label": "Abu Nseir to Mecca Mall",
+    "city": "Amman",
+    "pickup":  { "lat": 32.0533, "lng": 35.8656, "address": "Abu Nseir, Amman" },
+    "dropoff": { "lat": 31.9693, "lng": 35.8690, "address": "Mecca Mall, Amman" }
+  },
+  {
+    "id": "amman_downtown",
+    "label": "Jabal Amman to the Citadel",
+    "city": "Amman",
+    "pickup":  { "lat": 31.9510, "lng": 35.9200, "address": "Jabal Amman, Amman" },
+    "dropoff": { "lat": 31.9548, "lng": 35.9344, "address": "Amman Citadel" }
+  },
+  {
+    "id": "aqaba_corniche",
+    "label": "Aqaba centre to the South Beach",
+    "city": "Aqaba",
+    "pickup":  { "lat": 29.5267, "lng": 35.0078, "address": "Aqaba city centre" },
+    "dropoff": { "lat": 29.4280, "lng": 34.9760, "address": "South Beach, Aqaba" }
+  }
+]

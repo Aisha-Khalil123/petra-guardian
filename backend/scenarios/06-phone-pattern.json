@@ -1,0 +1,38 @@
+{
+  "name": "Phone use, again and again",
+  "note": "What the camera sends when the debounce keeps firing.",
+  "because": "a repeated pattern climbed past the warning threshold",
+  "events": [
+    {
+      "at": 2,
+      "type": "phone_use",
+      "sensor": false,
+      "source": "driver_vision",
+      "payload": {
+        "confidence": 0.91
+      }
+    },
+    {
+      "at": 9,
+      "type": "phone_use",
+      "sensor": false,
+      "source": "driver_vision",
+      "payload": {
+        "confidence": 0.88
+      }
+    },
+    {
+      "at": 16,
+      "type": "phone_use",
+      "sensor": false,
+      "source": "driver_vision",
+      "payload": {
+        "confidence": 0.93
+      }
+    }
+  ],
+  "expect": {
+    "tier": "elevated",
+    "state": "elevated"
+  }
+}
